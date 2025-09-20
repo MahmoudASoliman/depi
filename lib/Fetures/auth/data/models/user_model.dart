@@ -1,19 +1,10 @@
 class UserModel {
-  final int? id;
-  final String username;
-  final String password;
+  final String uid;
+  final String? email;
+  final String? displayName;
 
-  const UserModel({this.id, required this.username, required this.password});
+  const UserModel({required this.uid, this.email, this.displayName});
 
-  Map<String, Object?> toMap() => {
-        'id': id,
-        'username': username,
-        'password': password,
-      };
-
-  factory UserModel.fromMap(Map<String, Object?> map) => UserModel(
-        id: map['id'] as int?,
-        username: map['username'] as String,
-        password: map['password'] as String,
-      );
+  factory UserModel.fromFirebase(Map<String, dynamic> m) =>
+      UserModel(uid: m['uid'] as String, email: m['email'] as String?, displayName: m['displayName'] as String?);
 }

@@ -5,12 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:depi/Fetures/auth/presentation/cubit/auth_cubit.dart';
 import 'package:depi/Fetures/auth/presentation/cubit/auth_state.dart';
 import 'package:depi/Fetures/auth/data/repo/user_repo.dart';
-import 'package:depi/Fetures/auth/data/datasources/local_user_db.dart';
-import 'package:depi/Fetures/auth/presentation/views/register_view.dart';
 import 'package:depi/Fetures/auth/presentation/widgets/auth_ui.dart';
 
 class LoginView extends StatefulWidget {
-  const LoginView({super.key});
+  final UserRepo repo;
+  const LoginView({super.key, required this.repo});
 
   @override
   State<LoginView> createState() => _LoginViewState();
@@ -18,13 +17,13 @@ class LoginView extends StatefulWidget {
 
 class _LoginViewState extends State<LoginView> {
   final _formKey = GlobalKey<FormState>();
-  final _userCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscure = true;
 
   @override
   void dispose() {
-    _userCtrl.dispose();
+    _emailCtrl.dispose();
     _passCtrl.dispose();
     super.dispose();
   }
@@ -32,10 +31,10 @@ class _LoginViewState extends State<LoginView> {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => AuthCubit(UserRepoImpl(LocalUserDb.instance)),
+      create: (_) => AuthCubit(widget.repo),
       child: Scaffold(
         body: Container(
-          decoration: AuthTheme.gradientBg(context),
+          decoration: AuthTheme.gradientBg(),
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -45,7 +44,7 @@ class _LoginViewState extends State<LoginView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AuthTheme.brandHeader(title: "Sign in to continue"),
+                      AuthTheme.brandHeader('Sign in to continue'),
                       const SizedBox(height: 16),
                       AuthTheme.authCard(
                         child: Form(
@@ -54,16 +53,16 @@ class _LoginViewState extends State<LoginView> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               TextFormField(
-                                controller: _userCtrl,
+                                controller: _emailCtrl,
                                 decoration: AuthTheme.inputDec(
-                                  'Username',
-                                  icon: Icons.person,
+                                  'Email',
+                                  icon: Icons.email,
                                 ),
+                                keyboardType: TextInputType.emailAddress,
                                 validator: (v) =>
-                                    (v == null || v.trim().isEmpty)
-                                    ? 'Required'
+                                    (v == null || !v.contains('@'))
+                                    ? 'Enter a valid email'
                                     : null,
-                                textInputAction: TextInputAction.next,
                               ),
                               const SizedBox(height: 12),
                               TextFormField(
@@ -85,8 +84,8 @@ class _LoginViewState extends State<LoginView> {
                                       ),
                                     ),
                                 obscureText: _obscure,
-                                validator: (v) => (v == null || v.isEmpty)
-                                    ? 'Required'
+                                validator: (v) => (v == null || v.length < 6)
+                                    ? 'Min 6 chars'
                                     : null,
                               ),
                               const SizedBox(height: 16),
@@ -103,27 +102,52 @@ class _LoginViewState extends State<LoginView> {
                                 },
                                 builder: (context, state) {
                                   final loading = state is AuthLoading;
-                                  return FilledButton(
-                                    onPressed: loading
-                                        ? null
-                                        : () {
-                                            if (_formKey.currentState
-                                                    ?.validate() ??
-                                                false) {
-                                              context.read<AuthCubit>().login(
-                                                _userCtrl.text.trim(),
-                                                _passCtrl.text,
-                                              );
-                                            }
-                                          },
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      FilledButton(
+                                        onPressed: loading
+                                            ? null
+                                            : () {
+                                                if (_formKey.currentState
+                                                        ?.validate() ??
+                                                    false) {
+                                                  context
+                                                      .read<AuthCubit>()
+                                                      .loginEmail(
+                                                        _emailCtrl.text.trim(),
+                                                        _passCtrl.text,
+                                                      );
+                                                }
+                                              },
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 12,
+                                          ),
+                                          child: Text(
+                                            loading
+                                                ? 'Signing in...'
+                                                : 'Sign in',
+                                          ),
+                                        ),
                                       ),
-                                      child: Text(
-                                        loading ? 'Signing in...' : 'Sign in',
+                                      const SizedBox(height: 8),
+                                      OutlinedButton.icon(
+                                        onPressed: loading
+                                            ? null
+                                            : () => context
+                                                  .read<AuthCubit>()
+                                                  .loginWithGoogle(),
+                                        icon: const Icon(
+                                          Icons.g_mobiledata,
+                                          size: 24,
+                                        ),
+                                        label: const Text(
+                                          'Sign in with Google',
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   );
                                 },
                               ),
@@ -133,13 +157,9 @@ class _LoginViewState extends State<LoginView> {
                                 children: [
                                   const Text("No account?"),
                                   TextButton(
-                                    onPressed: () {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => const RegisterView(),
-                                        ),
-                                      );
-                                    },
+                                    onPressed: () => Navigator.of(
+                                      context,
+                                    ).pushNamed('/register'),
                                     child: const Text('Create one'),
                                   ),
                                 ],

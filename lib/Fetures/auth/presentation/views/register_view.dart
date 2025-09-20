@@ -3,11 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:depi/Fetures/auth/presentation/cubit/auth_cubit.dart';
 import 'package:depi/Fetures/auth/presentation/cubit/auth_state.dart';
 import 'package:depi/Fetures/auth/data/repo/user_repo.dart';
-import 'package:depi/Fetures/auth/data/datasources/local_user_db.dart';
 import 'package:depi/Fetures/auth/presentation/widgets/auth_ui.dart';
 
 class RegisterView extends StatefulWidget {
-  const RegisterView({super.key});
+  final UserRepo repo;
+  const RegisterView({super.key, required this.repo});
 
   @override
   State<RegisterView> createState() => _RegisterViewState();
@@ -15,13 +15,13 @@ class RegisterView extends StatefulWidget {
 
 class _RegisterViewState extends State<RegisterView> {
   final _formKey = GlobalKey<FormState>();
-  final _userCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscure = true;
 
   @override
   void dispose() {
-    _userCtrl.dispose();
+    _emailCtrl.dispose();
     _passCtrl.dispose();
     super.dispose();
   }
@@ -29,10 +29,10 @@ class _RegisterViewState extends State<RegisterView> {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => AuthCubit(UserRepoImpl(LocalUserDb.instance)),
+      create: (_) => AuthCubit(widget.repo),
       child: Scaffold(
         body: Container(
-          decoration: AuthTheme.gradientBg(context),
+          decoration: AuthTheme.gradientBg(),
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -42,7 +42,7 @@ class _RegisterViewState extends State<RegisterView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AuthTheme.brandHeader(title: "Create your account"),
+                      AuthTheme.brandHeader('Create your account'),
                       const SizedBox(height: 16),
                       AuthTheme.authCard(
                         child: Form(
@@ -51,57 +51,31 @@ class _RegisterViewState extends State<RegisterView> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               TextFormField(
-                                controller: _userCtrl,
-                                decoration: AuthTheme.inputDec(
-                                  'Username',
-                                  icon: Icons.person_add,
-                                ),
-                                validator: (v) =>
-                                    (v == null || v.trim().isEmpty)
-                                    ? 'Required'
-                                    : null,
-                                textInputAction: TextInputAction.next,
+                                controller: _emailCtrl,
+                                decoration: AuthTheme.inputDec('Email', icon: Icons.email),
+                                keyboardType: TextInputType.emailAddress,
+                                validator: (v) => (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
                               ),
                               const SizedBox(height: 12),
                               TextFormField(
                                 controller: _passCtrl,
-                                decoration:
-                                    AuthTheme.inputDec(
-                                      'Password',
-                                      icon: Icons.lock,
-                                    ).copyWith(
-                                      suffixIcon: IconButton(
-                                        onPressed: () => setState(
-                                          () => _obscure = !_obscure,
-                                        ),
-                                        icon: Icon(
-                                          _obscure
-                                              ? Icons.visibility
-                                              : Icons.visibility_off,
-                                        ),
-                                      ),
-                                    ),
+                                decoration: AuthTheme.inputDec('Password', icon: Icons.lock).copyWith(
+                                  suffixIcon: IconButton(
+                                    onPressed: () => setState(() => _obscure = !_obscure),
+                                    icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                                  ),
+                                ),
                                 obscureText: _obscure,
-                                validator: (v) => (v == null || v.length < 4)
-                                    ? 'Min 4 chars'
-                                    : null,
+                                validator: (v) => (v == null || v.length < 6) ? 'Min 6 chars' : null,
                               ),
                               const SizedBox(height: 16),
                               BlocConsumer<AuthCubit, AuthState>(
                                 listener: (context, state) {
                                   if (state is RegisterSuccess) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Registered successfully',
-                                        ),
-                                      ),
-                                    );
+                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Registered')));
                                     Navigator.of(context).pop();
                                   } else if (state is AuthFailure) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(state.message)),
-                                    );
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.message)));
                                   }
                                 },
                                 builder: (context, state) {
@@ -110,26 +84,16 @@ class _RegisterViewState extends State<RegisterView> {
                                     onPressed: loading
                                         ? null
                                         : () {
-                                            if (_formKey.currentState
-                                                    ?.validate() ??
-                                                false) {
-                                              context
-                                                  .read<AuthCubit>()
-                                                  .register(
-                                                    _userCtrl.text.trim(),
-                                                    _passCtrl.text,
-                                                  );
+                                            if (_formKey.currentState?.validate() ?? false) {
+                                              context.read<AuthCubit>().registerEmail(
+                                                _emailCtrl.text.trim(),
+                                                _passCtrl.text,
+                                              );
                                             }
                                           },
                                     child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                      child: Text(
-                                        loading
-                                            ? 'Creating...'
-                                            : 'Create account',
-                                      ),
+                                      padding: const EdgeInsets.symmetric(vertical: 12),
+                                      child: Text(loading ? 'Creating...' : 'Create account'),
                                     ),
                                   );
                                 },
@@ -140,8 +104,7 @@ class _RegisterViewState extends State<RegisterView> {
                                 children: [
                                   const Text("Have an account?"),
                                   TextButton(
-                                    onPressed: () =>
-                                        Navigator.of(context).maybePop(),
+                                    onPressed: () => Navigator.of(context).maybePop(),
                                     child: const Text('Sign in'),
                                   ),
                                 ],

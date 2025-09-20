@@ -47,6 +47,9 @@ dependencies:
   pretty_dio_logger: ^1.4.0
   http: ^1.5.0
   path: ^1.9.1
+  firebase_core: ^4.1.0
+  google_sign_in: 6.2.1
+  firebase_auth: ^6.0.2
 
 dev_dependencies:
   flutter_test:
